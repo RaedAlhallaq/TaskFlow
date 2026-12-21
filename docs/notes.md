@@ -23,3 +23,7 @@ This keeps the dependency layer cacheable while fixing the missing-file error. T
 ## 2. Most important Git/GitHub lesson learned
 
 Keeping the repository clean from the start (proper `.gitignore` for `vendor/`, `.env`, and build artifacts such as compiled Blade views) prevents large or secret files from ever entering history. Meaningful, scoped commits (feat/chore/docker/docs/fix/ci) make the project's progress readable and reviewable. A feature branch + Pull Request (Bonus G) keeps `main` stable while changes are reviewed.
+
+## 3. VPS deployment experience (Assignment #3)
+
+**Status: pending real VPS deployment.** Record the VPS provider/plan, actual error or challenge encountered, how it was diagnosed, and the change that fixed it after deployment. Do not fill this section with a hypothetical issue. The public Production URL will be added to the README only after the deployed service has been verified from outside the VPS.

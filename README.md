@@ -199,6 +199,84 @@ A feature branch + Pull Request workflow (Bonus G) is used for documentation cha
 
 TaskFlow is original work by the student (Raed Alhallaq, student ID 120220871). No third-party project was used as a base, so no external attribution is required.
 
+## VPS Deployment (Assignment #3)
+
+These instructions target a fresh **Ubuntu 24.04 LTS** VPS. The same Compose setup runs both the Laravel web app and Go API. The web app is published on port `8000`; the Go API is bound to the VPS loopback interface on `127.0.0.1:8080` and is reachable by Laravel over the private Compose network. Do not open port `8080` to the public internet.
+
+### 1. Install Git and Docker Engine
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git
+
+# Add Docker's official Ubuntu package repository
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo \"${UBUNTU_CODENAME:-$VERSION_CODENAME}\") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+```
+
+Verify the tools:
+
+```bash
+git --version
+sudo docker --version
+sudo docker compose version
+```
+
+### 2. Clone and configure TaskFlow
+
+```bash
+git clone https://github.com/RaedAlhallaq/TaskFlow.git
+cd TaskFlow
+cp .env.example .env
+nano .env
+```
+
+Set `APP_URL` to the actual public URL and leave `WEB_PORT=8000`, for example:
+
+```env
+APP_URL=http://YOUR_VPS_PUBLIC_IP:8000
+WEB_PORT=8000
+```
+
+### 3. Build and start the services
+
+```bash
+sudo docker compose up --build -d
+sudo docker compose ps
+```
+
+Both services should show as running; wait for health checks to report healthy. Check from the VPS:
+
+```bash
+curl -i http://127.0.0.1:8000/up
+curl http://127.0.0.1:8080/health
+```
+
+In the VPS provider's network/firewall settings, allow inbound **TCP 8000** (and SSH on TCP 22 for administration). Do **not** open TCP 8080 publicly; the Go API is only needed by the Laravel app and local VPS checks.
+
+Then visit `http://YOUR_VPS_PUBLIC_IP:8000`, `/tasks`, and `/books` from a browser outside the VPS. Replace the placeholder below with the tested address after deployment:
+
+### Production URL
+
+`Pending deployment — add the verified VPS URL here.`
+
+### Update / stop the deployment
+
+```bash
+cd TaskFlow
+git pull
+sudo docker compose up --build -d
+sudo docker compose logs -f
+sudo docker compose down
+```
+
+> **Deployment note:** the current app uses Laravel's built-in `artisan serve` server and SQLite, matching the Assignment #2 Docker setup. This is a simple educational VPS deployment, not a hardened public production service. Do not enter real personal or sensitive data. HTTPS/domain setup is outside this assignment's stated minimum requirements.
+
 ## License
 
 This project is provided for educational purposes (OS Lab Assignment #2).
