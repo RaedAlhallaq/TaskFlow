@@ -114,7 +114,7 @@ docker rmi taskflow-laravel taskflow-go-backend
 | Service | Container port | Host port |
 |---|---|---|
 | Laravel web app | 8000 | 8000 |
-| Go REST API | 8080 | 8080 |
+| Go REST API | 8080 | 127.0.0.1:8080 |
 
 ## Configuration (Environment Variables)
 
@@ -198,6 +198,80 @@ A feature branch + Pull Request workflow (Bonus G) is used for documentation cha
 ## Attribution
 
 TaskFlow is original work by the student (Raed Alhallaq, student ID 120220871). No third-party project was used as a base, so no external attribution is required.
+
+## VPS Deployment (Assignment #3)
+
+The deployment was tested on an **iximiuz Labs Free Playground** VM with Ubuntu 26.04.1 LTS. Docker Compose publishes Laravel on port `8000` and binds the Go API to `127.0.0.1:8080`. Laravel reaches Go at `http://go-backend:8080` on the Compose network.
+
+### 1. Install Git and Docker Engine
+
+```bash
+sudo apt-get update
+sudo apt-get install -y git curl docker.io docker-compose-v2
+sudo systemctl enable --now docker
+```
+
+Verify the tools:
+
+```bash
+git --version
+sudo docker version --format 'Docker Engine {{.Server.Version}}'
+sudo docker compose version
+```
+
+### 2. Clone and configure TaskFlow
+
+```bash
+git clone --branch feat/vps-deployment https://github.com/RaedAlhallaq/TaskFlow.git
+cd TaskFlow
+cp .env.example .env
+nano .env
+```
+
+On iximiuz, open **Expose HTTP(S) Ports**, set **Port** to `8000`, and enable **Public**. Leave the backend HTTPS toggle off because Laravel listens over HTTP inside the VM. iximiuz supplies the external HTTPS URL.
+
+Set `APP_URL` in the root `.env` to the generated URL. Keep these settings from the example:
+
+```env
+WEB_PORT=8000
+APP_ENV=production
+APP_DEBUG=false
+```
+
+### 3. Build and start the services
+
+```bash
+sudo docker compose build
+sudo docker compose up -d --wait
+sudo docker compose ps
+```
+
+Both services should show as running; wait for health checks to report healthy. Check from the VPS:
+
+```bash
+curl -i http://127.0.0.1:8000/up
+curl http://127.0.0.1:8080/health
+```
+
+Visit the public URL, `/tasks`, `/books`, and `/up` from outside the VM. On iximiuz, expose only port `8000`. On a standalone VPS, allow inbound TCP `8000` and restrict any SSH access to authorized administrators.
+
+### Production URL
+
+[Verified iximiuz demo URL](https://6b2e4638e99d68c2c5c10333-a34a77.node-eu-14f6.iximiuz.com/)
+
+The verified deployment ran in a one-hour Free Playground session. Its public URL expires when the session ends. A new session generates a new URL. The verification screenshots are in [docs/screenshots](docs/screenshots/).
+
+### Update / stop the deployment
+
+```bash
+cd TaskFlow
+git pull
+sudo docker compose up --build -d
+sudo docker compose logs -f
+sudo docker compose down
+```
+
+> **Deployment note:** the current app uses Laravel's built-in `artisan serve` server and SQLite, matching the Assignment #2 Docker setup. This is a simple educational VPS deployment, not a hardened public production service. Do not enter real personal or sensitive data. HTTPS/domain setup is outside this assignment's stated minimum requirements.
 
 ## License
 

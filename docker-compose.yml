@@ -5,8 +5,10 @@ services:
       dockerfile: Dockerfile
     image: taskflow-go-backend:latest
     container_name: taskflow-go
+    # Keep the API reachable from the VPS itself, but not exposed publicly.
+    # The Laravel container uses the internal service address go-backend:8080.
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       PORT: "8080"
     healthcheck:
@@ -24,17 +26,13 @@ services:
     image: taskflow-laravel:latest
     container_name: taskflow-web
     ports:
-      - "8000:8000"
+      - "${WEB_PORT:-8000}:8000"
     environment:
       GO_API_URL: http://go-backend:8080
-      APP_URL: http://localhost:8000
+      APP_URL: ${APP_URL:-http://localhost:8000}
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: "${APP_DEBUG:-true}"
     depends_on:
       go-backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "php", "-r", "file_get_contents('http://127.0.0.1:8000/up') !== false;"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 20s
     restart: unless-stopped
