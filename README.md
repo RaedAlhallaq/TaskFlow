@@ -114,7 +114,7 @@ docker rmi taskflow-laravel taskflow-go-backend
 | Service | Container port | Host port |
 |---|---|---|
 | Laravel web app | 8000 | 8000 |
-| Go REST API | 8080 | 8080 |
+| Go REST API | 8080 | 127.0.0.1:8080 |
 
 ## Configuration (Environment Variables)
 
@@ -201,21 +201,13 @@ TaskFlow is original work by the student (Raed Alhallaq, student ID 120220871). 
 
 ## VPS Deployment (Assignment #3)
 
-These instructions target a fresh **Ubuntu 24.04 LTS** VPS. The same Compose setup runs both the Laravel web app and Go API. The web app is published on port `8000`; the Go API is bound to the VPS loopback interface on `127.0.0.1:8080` and is reachable by Laravel over the private Compose network. Do not open port `8080` to the public internet.
+The deployment was tested on an **iximiuz Labs Free Playground** VM with Ubuntu 26.04.1 LTS. Docker Compose publishes Laravel on port `8000` and binds the Go API to `127.0.0.1:8080`. Laravel reaches Go at `http://go-backend:8080` on the Compose network.
 
 ### 1. Install Git and Docker Engine
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y ca-certificates curl git
-
-# Add Docker's official Ubuntu package repository
-sudo install -m 0755 -d /etc/apt/keyrings
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-sudo chmod a+r /etc/apt/keyrings/docker.asc
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo \"${UBUNTU_CODENAME:-$VERSION_CODENAME}\") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo apt-get install -y git curl docker.io docker-compose-v2
 sudo systemctl enable --now docker
 ```
 
@@ -223,30 +215,34 @@ Verify the tools:
 
 ```bash
 git --version
-sudo docker --version
+sudo docker version --format 'Docker Engine {{.Server.Version}}'
 sudo docker compose version
 ```
 
 ### 2. Clone and configure TaskFlow
 
 ```bash
-git clone https://github.com/RaedAlhallaq/TaskFlow.git
+git clone --branch feat/vps-deployment https://github.com/RaedAlhallaq/TaskFlow.git
 cd TaskFlow
 cp .env.example .env
 nano .env
 ```
 
-Set `APP_URL` to the actual public URL and leave `WEB_PORT=8000`, for example:
+On iximiuz, open **Expose HTTP(S) Ports**, set **Port** to `8000`, and enable **Public**. Leave the backend HTTPS toggle off because Laravel listens over HTTP inside the VM. iximiuz supplies the external HTTPS URL.
+
+Set `APP_URL` in the root `.env` to the generated URL. Keep these settings from the example:
 
 ```env
-APP_URL=http://YOUR_VPS_PUBLIC_IP:8000
 WEB_PORT=8000
+APP_ENV=production
+APP_DEBUG=false
 ```
 
 ### 3. Build and start the services
 
 ```bash
-sudo docker compose up --build -d
+sudo docker compose build
+sudo docker compose up -d --wait
 sudo docker compose ps
 ```
 
@@ -257,13 +253,13 @@ curl -i http://127.0.0.1:8000/up
 curl http://127.0.0.1:8080/health
 ```
 
-In the VPS provider's network/firewall settings, allow inbound **TCP 8000** (and SSH on TCP 22 for administration). Do **not** open TCP 8080 publicly; the Go API is only needed by the Laravel app and local VPS checks.
-
-Then visit `http://YOUR_VPS_PUBLIC_IP:8000`, `/tasks`, and `/books` from a browser outside the VPS. Replace the placeholder below with the tested address after deployment:
+Visit the public URL, `/tasks`, `/books`, and `/up` from outside the VM. On iximiuz, expose only port `8000`. On a standalone VPS, allow inbound TCP `8000` and restrict any SSH access to authorized administrators.
 
 ### Production URL
 
-`Pending deployment — add the verified VPS URL here.`
+[Verified iximiuz demo URL](https://6b2e4638e99d68c2c5c10333-a34a77.node-eu-14f6.iximiuz.com/)
+
+The verified deployment ran in a one-hour Free Playground session. Its public URL expires when the session ends. A new session generates a new URL. The verification screenshots are in [docs/screenshots](docs/screenshots/).
 
 ### Update / stop the deployment
 
